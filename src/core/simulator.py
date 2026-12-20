@@ -1,5 +1,3 @@
-#dựng khung cơ bản logic 
-#đoạn code dưới bỏ vào file simulator.py
 
 
 from __future__ import annotations
