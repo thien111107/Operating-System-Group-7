@@ -4,19 +4,24 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from src.core.models import ( # type: ignore
+from .models import (
     MemoryBlock,
     MemoryBlockLinkedList,
+    MemoryBlockNode,
+    OpType,
     SimConfig,
     SimulationSnapshot,
     StepMetrics,
+    StepStatus,
+    Strategy,
+    StrategySummary,
     TraceEntry,
     ValidationResult,
     WorkloadOp,
 )
 
 
-class EngineSkeleton:
+class MemorySimulator:
     def __init__(self) -> None:
         self.config: SimConfig = SimConfig()
         self.blocks: MemoryBlockLinkedList = MemoryBlockLinkedList()
@@ -56,12 +61,21 @@ class EngineSkeleton:
         val = self.validate_config(cfg)
         if not val.ok:
             return val
-        self.config = cfg
+
+        self.config = SimConfig(
+            total_memory=cfg.total_memory,
+            align_unit=cfg.align_unit,
+            min_split_size=cfg.min_split_size,
+            strategy=cfg.strategy,
+            coalesce=cfg.coalesce,
+            seed=cfg.seed,
+        )
         self.blocks.clear()
         self.blocks.append(MemoryBlock(start=0, size=self.config.total_memory, is_free=True))
         self.last_touched_start = None
         self._auto_id_counter = 0
+        self.current_metrics = self._compute_metrics(self.blocks)
         self.trace = []
-        self.history = []
+        self.history = [self._capture_snapshot(0, None)]
         self.current_step_index = 0
         return val
